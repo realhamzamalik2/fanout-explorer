@@ -219,6 +219,12 @@ def read_claude(data: dict) -> Chat:
     expected = data.get("expected")
     if isinstance(expected, int) and expected > len(rows):
         chat.warnings.append(f"Only {len(rows)} of {expected} messages could be read.")
+    if chat.messages and not chat.total:
+        chat.warnings.append(
+            "No searches were found on this Claude page. If Claude did search, check that its "
+            "language is English, or paste the searches by hand."
+        )
+        chat.details = str(data.get("details") or "")
     return chat
 
 

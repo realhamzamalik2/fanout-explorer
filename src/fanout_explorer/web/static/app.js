@@ -42,9 +42,8 @@ window.addEventListener("message", (event) => {
   const data = event.data;
   if (!data || data.from !== "fanout-addon") return;
   if (data.type === "ready") {
-    state.addon = true;
-    $("addon-state").classList.add("on");
-    $("addon-state").lastElementChild.textContent = "Add-on ready";
+    state.addon = data.version || "old";
+    showAddon();
   } else if (data.type === "result" && state.waiting && state.waiting.id === data.id) {
     const { resolve, reject } = state.waiting;
     state.waiting = null;
@@ -52,6 +51,13 @@ window.addEventListener("message", (event) => {
     else resolve(data.data);
   }
 });
+
+function showAddon() {
+  if (!state.addon || !state.version) return;
+  state.stale = state.addon !== state.version;
+  $("addon-state").classList.toggle("on", !state.stale);
+  $("addon-state").lastElementChild.textContent = state.stale ? "Reload the add-on" : "Add-on ready";
+}
 
 /* Input */
 function platformOf(link) {
@@ -131,19 +137,30 @@ function open(index) {
     NAMES[chat.platform] || "Pasted",
     plural(chat.messages.length, "message"),
     plural(chat.total, "sub-query", "sub-queries"),
-    silent ? `${plural(silent, "message")} answered from memory` : "",
+    silent ? `${plural(silent, "message")} without a search` : "",
   ].filter(Boolean).join(", ");
   $("warnings").replaceChildren(...chat.warnings.map((text) => make("p", { className: "warning", textContent: text })));
+  if (chat.details) {
+    $("warnings").append(make("details", { className: "seen" },
+      make("summary", { textContent: "What the add-on saw (for a bug report)" }), make("pre", { textContent: chat.details })));
+  }
   $("messages").replaceChildren(...chat.messages.map(drawMessage));
   $("result").hidden = false;
   drawPages();
+}
+
+// A Latin word must match whole, so "car" is not marked inside "scary".
+function wordAt(text, word) {
+  if (!/^[A-Za-z0-9'.]+$/.test(word)) return text.indexOf(word);
+  const hit = new RegExp(`(?<![A-Za-z0-9])${word.replaceAll(".", "\\.")}(?![A-Za-z0-9])`).exec(text);
+  return hit ? hit.index : -1;
 }
 
 function highlight(query) {
   const nodes = [];
   let rest = query.text;
   for (const word of query.added) {
-    const at = rest.indexOf(word);
+    const at = wordAt(rest, word);
     if (at < 0) continue;
     nodes.push(rest.slice(0, at), make("mark", { textContent: word }));
     rest = rest.slice(at + word.length);
@@ -158,7 +175,7 @@ function drawMessage(message) {
     make("span", { textContent: message.text || "(no text)" }));
   if (!message.searches.length) {
     return make("article", { className: "message" }, asked,
-      make("p", { className: "none", textContent: "No search. Answered from memory." }));
+      make("p", { className: "none", textContent: message.silent }));
   }
   const rounds = new Set(message.searches.map((query) => query.step)).size > 1;
   const agents = new Set(message.searches.map((query) => query.agent)).size > 1;
@@ -195,9 +212,9 @@ $("check").addEventListener("submit", async (event) => {
     const urls = $("urls").value.split(/\s+/).filter(Boolean);
     const { pages } = await (await post("/api/pages", { urls, queries, sources })).json();
     item.pages = pages.filter((page) => !page.error);
-    const failed = pages.filter((page) => page.error).map((page) => page.error);
-    const notes = item.pages.map((page) => page.note).filter(Boolean);
-    say([...failed, ...notes].join(" "), failed.length > 0, "check-status");
+    const failed = pages.filter((page) => page.error).map((page) => `${page.url}: ${page.error}`);
+    const notes = item.pages.filter((page) => page.note).map((page) => `${page.url}: ${page.note}`);
+    say([...failed, ...notes].join("\n"), failed.length > 0, "check-status");
     const worst = item.pages[0] && item.pages[0].matches.find((match) => match.status === "missing");
     item.picked = item.pages.length ? { page: 0, query: (worst || item.pages[0].matches[0]).query } : null;
     drawPages();
@@ -210,7 +227,7 @@ $("check").addEventListener("submit", async (event) => {
 
 function drawPages() {
   const item = state.chats[state.current];
-  $("grid").hidden = !item.pages.length;
+  $("grid").hidden = $("key").hidden = !item.pages.length;
   if (!item.pages.length) return;
   const name = NAMES[item.chat.platform] || "The chatbot";
   const head = make("tr", {}, make("th", { textContent: "" }));
@@ -272,6 +289,25 @@ function drawDetail(item) {
   $("detail").replaceChildren(...parts);
 }
 
+/* Help bubbles: point, focus or tap */
+const bubble = $("bubble");
+function showTip(button) {
+  bubble.textContent = button.dataset.tip;
+  bubble.hidden = false;
+  const at = button.getBoundingClientRect();
+  const left = Math.min(at.left - 12, innerWidth - bubble.offsetWidth - 12);
+  const below = at.bottom + 8 + bubble.offsetHeight < innerHeight;
+  bubble.style.left = `${Math.max(12, left)}px`;
+  bubble.style.top = `${below ? at.bottom + 8 : at.top - bubble.offsetHeight - 8}px`;
+}
+const hideTip = () => { bubble.hidden = true; };
+document.querySelectorAll(".tip").forEach((button) => {
+  for (const type of ["mouseenter", "focus", "click"]) button.addEventListener(type, () => showTip(button));
+  for (const type of ["mouseleave", "blur"]) button.addEventListener(type, hideTip);
+});
+addEventListener("scroll", hideTip, true);
+addEventListener("keydown", (event) => { if (event.key === "Escape") hideTip(); });
+
 /* Save, dialogs, start */
 document.querySelectorAll("[data-save]").forEach((button) => {
   button.addEventListener("click", async () => {
@@ -287,7 +323,7 @@ document.querySelectorAll("[data-save]").forEach((button) => {
   });
 });
 $("help-open").addEventListener("click", () => $("help").showModal());
-$("addon-state").addEventListener("click", () => { if (!state.addon) $("setup").showModal(); });
+$("addon-state").addEventListener("click", () => { if (!state.addon || state.stale) $("setup").showModal(); });
 document.querySelectorAll("[data-close]").forEach((button) => {
   button.addEventListener("click", () => button.closest("dialog").close());
 });
@@ -299,6 +335,8 @@ $("copy-path").addEventListener("click", async () => {
 (async () => {
   const info = await (await fetch("/api/info")).json();
   state.platforms = info.platforms;
+  state.version = info.version;
+  showAddon();
   $("addon-path").textContent = info.addon;
   for (const item of info.platforms) {
     NAMES[item.key] = item.name;

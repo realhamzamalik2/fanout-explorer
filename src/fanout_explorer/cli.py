@@ -24,7 +24,7 @@ def show(chat: Chat) -> None:
     for message in chat.messages:
         print(f"\n{message.number}. {message.text[:100]}")
         if not message.searches:
-            print("   no search, answered from memory")
+            print(f"   {message.silent}")
         for query in message.searches:
             tags = f"   [{', '.join(query.tags)}]" if query.tags else ""
             print(f"   - {query.text}{tags}")

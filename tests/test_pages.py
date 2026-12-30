@@ -116,3 +116,16 @@ def test_snapshot(tmp_path):
     assert "Ansan" in source.get("https://x.test/")
     with pytest.raises(FetchError):
         source.get("https://other.test/")
+
+
+@pytest.mark.parametrize("header", ["text/html", "text/html; charset=euc-kr"])
+def test_korean_page_in_an_older_encoding(header):
+    body = '<html><head><meta charset="euc-kr"><title>서울 등산</title></head></html>'
+
+    def answer(request):
+        if request.url.path == "/robots.txt":
+            return httpx.Response(404)
+        return httpx.Response(200, headers={"content-type": header}, content=body.encode("cp949"))
+
+    fetcher = Fetcher(delay=0, check_public=False, transport=httpx.MockTransport(answer))
+    assert "서울 등산" in fetcher.get("https://x.test/a")

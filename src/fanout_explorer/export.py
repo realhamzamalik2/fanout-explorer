@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import re
 from html import escape
 
 from .coverage import PageReport
@@ -68,10 +69,13 @@ def _highlight(text: str, added: list[str]) -> str:
     """Mark the words the user never typed."""
     pieces, rest = [], text
     for word in added:
-        before, hit, after = rest.partition(word)
+        # A Latin word must match whole, so "car" is not marked inside "scary".
+        edge = r"(?![A-Za-z0-9])" if word.isascii() else ""
+        start = r"(?<![A-Za-z0-9])" if word.isascii() else ""
+        hit = re.search(start + re.escape(word) + edge, rest)
         if hit:
-            pieces += [escape(before), f"<mark>{escape(word)}</mark>"]
-            rest = after
+            pieces += [escape(rest[: hit.start()]), f"<mark>{escape(word)}</mark>"]
+            rest = rest[hit.end() :]
     return "".join(pieces) + escape(rest)
 
 
@@ -85,7 +89,7 @@ def to_html(chat: Chat, pages: list[PageReport] | None = None) -> str:
     for message in chat.messages:
         parts.append(f"<h2>{message.number}. {escape(message.text[:300])}</h2>")
         if not message.searches:
-            parts.append("<p class=quiet>No search. Answered from memory.</p>")
+            parts.append(f"<p class=quiet>{message.silent}</p>")
             continue
         parts.append("<ol>")
         for query in message.searches:

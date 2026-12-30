@@ -161,7 +161,11 @@ def check_page(page: Page, queries: list[str]) -> PageReport:
         )
         if chosen:
             first = page.passages[chosen[0]]
-            match.passage, match.heading = first.text[:400], first.heading
+            # The title and heading count for the score, but a passage is only worth showing
+            # when its own text holds some of the words.
+            own = Lookup(Passage(first.text))
+            if match.status != "missing" or sum(own.has(word) for word in words) >= 2:
+                match.passage, match.heading = first.text[:400], first.heading
         asked = language(query)
         if asked != page_language and match.status != "answered":
             match.status = "language"

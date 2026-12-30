@@ -86,6 +86,10 @@ async function read(platform, url) {
   }
 }
 
+chrome.tabs.onRemoved.addListener((id) => {
+  if (job && job.tabId === id) job.finish({ error: "The chat tab was closed before it was read. Try again." });
+});
+
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (message.type === "read") {
     const local = /^http:\/\/(127\.0\.0\.1|localhost):8322\//.test(sender.url || "");

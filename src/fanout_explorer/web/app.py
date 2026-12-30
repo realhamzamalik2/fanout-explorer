@@ -47,8 +47,8 @@ class Pasted(BaseModel):
 
 
 class PageRequest(BaseModel):
-    urls: list[str] = Field(max_length=5)
-    queries: list[str] = Field(max_length=300)
+    urls: list[str]
+    queries: list[str]
     sources: list[str] = Field(default=[], max_length=5000)
 
 
@@ -107,9 +107,13 @@ def paste(request: Pasted) -> dict:
 def pages(request: PageRequest) -> dict:
     if not request.queries:
         raise HTTPException(422, "This chat has no sub-queries to check.")
-    urls = [url.strip() for url in request.urls if url.strip()]
+    urls = list(dict.fromkeys(url.strip() for url in request.urls if url.strip()))
     if not urls:
         raise HTTPException(422, "Add at least one page address.")
+    if len(urls) > 5:
+        raise HTTPException(422, f"Check up to 5 pages at a time. You added {len(urls)}.")
+    if len(request.queries) > 300:
+        raise HTTPException(422, "This chat has more than 300 sub-queries, too many to check.")
     source, found = fetcher(), []
     try:
         for url in urls:

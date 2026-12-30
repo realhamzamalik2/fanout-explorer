@@ -29,6 +29,15 @@ class Message:
     searches: list[SubQuery] = field(default_factory=list)
     sources: list[Source] = field(default_factory=list)
 
+    @property
+    def silent(self) -> str:
+        """What to say when there is no search under this message."""
+        if self.searches:
+            return ""
+        if self.sources:
+            return "The answer lists web sources, but no search could be read."
+        return "No search found. The chatbot probably answered from memory."
+
 
 @dataclass
 class Chat:
@@ -37,13 +46,17 @@ class Chat:
     url: str = ""
     messages: list[Message] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    details: str = ""  # what the add-on saw when it found no searches, for a bug report
 
     @property
     def total(self) -> int:
         return sum(len(message.searches) for message in self.messages)
 
     def as_dict(self) -> dict:
-        return {**asdict(self), "total": self.total}
+        data = {**asdict(self), "total": self.total}
+        for item, message in zip(data["messages"], self.messages, strict=True):
+            item["silent"] = message.silent
+        return data
 
 
 def chat_from_dict(data: dict) -> Chat:
@@ -63,4 +76,5 @@ def chat_from_dict(data: dict) -> Chat:
         url=data.get("url", ""),
         messages=messages,
         warnings=list(data.get("warnings", [])),
+        details=str(data.get("details") or ""),
     )

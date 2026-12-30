@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ipaddress
 import json
+import re
 import socket
 import time
 from pathlib import Path
@@ -30,6 +31,19 @@ def _is_public(host: str) -> bool:
     except OSError:
         return True  # let the request itself report the unknown host
     return all(ipaddress.ip_address(address.split("%")[0]).is_global for address in found)
+
+
+def _decode(body: bytes, named: str | None) -> str:
+    """Use the encoding the server names, else the one in the page. Many Korean pages are EUC-KR."""
+    if not named:
+        found = re.search(rb"""<meta[^>]+charset=["']?\s*([\w-]+)""", body[:4096], re.IGNORECASE)
+        named = found.group(1).decode("ascii", "ignore") if found else "utf-8"
+    if named.lower() in ("euc-kr", "ks_c_5601-1987", "ksc5601"):
+        named = "cp949"  # the wider set that browsers use for these names
+    try:
+        return body.decode(named, "replace")
+    except LookupError:
+        return body.decode("utf-8", "replace")
 
 
 class Fetcher:
@@ -112,7 +126,7 @@ class Fetcher:
                         body += block
                         if len(body) > MAX_BYTES:
                             break
-                    return body.decode(answer.encoding or "utf-8", "replace")
+                    return _decode(body, answer.charset_encoding)
             except httpx.HTTPError as error:
                 raise FetchError(f"Could not read {host}: {error}") from error
         raise FetchError("Too many redirects.")

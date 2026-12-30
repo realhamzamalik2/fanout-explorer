@@ -16,7 +16,7 @@
 
 <main>
   <form class="ask" id="ask">
-    <label for="link">Chat link</label>
+    <div class="label"><label for="link">Chat link</label> <button class="tip" type="button" aria-label="Help: chat link" data-tip="Open your chat, copy the address from the address bar and paste it here. The platform is filled in by itself. ChatGPT needs the normal chat link, because its share links leave the searches out.">?</button></div>
     <div class="row">
       <input id="link" type="text" placeholder="https://chatgpt.com/c/..." autocomplete="off" spellcheck="false">
       <select id="platform" aria-label="Platform"><option value="">Platform</option></select>
@@ -27,6 +27,7 @@
 
   <details class="manual" id="manual">
     <summary>Paste by hand instead</summary>
+    <p class="hint">Use this when the add-on cannot read a chat. Type your question, then paste the searches you see in the chat.</p>
     <form id="paste">
       <label for="p-question">What you asked</label>
       <input id="p-question" type="text" autocomplete="off">
@@ -44,7 +45,7 @@
         <h1 id="title"></h1>
         <p class="facts" id="facts"></p>
       </div>
-      <div class="save">Save as
+      <div class="save"><button class="tip" type="button" aria-label="Help: save" data-tip="CSV opens in Excel or Google Sheets. Report is one web page you can send to someone. JSON keeps everything, and you can paste it back here later.">?</button> Save as
         <button type="button" data-save="csv">CSV</button>
         <button type="button" data-save="html">Report</button>
         <button type="button" data-save="json">JSON</button>
@@ -57,19 +58,23 @@
     </div>
 
     <div id="queries" role="tabpanel" aria-labelledby="tab-queries">
-      <p class="legend"><mark>Green words</mark> were added by the chatbot. You never typed them. A chatbot may also add details it remembers about you, so read this list before you share it.</p>
+      <p class="legend"><mark>Green words</mark> were added by the chatbot. You never typed them. A chatbot may also add details it remembers about you, so read this list before you share it. <button class="tip" type="button" aria-label="Help: sub-queries" data-tip="A sub-query is a search the chatbot wrote and ran for your message. Small grey labels show what changed: a year, another language, or a new angle such as price or reviews. A round is one step of searching.">?</button></p>
       <div id="messages"></div>
     </div>
 
     <div id="pages" role="tabpanel" aria-labelledby="tab-pages" hidden>
       <form id="check">
-        <label for="urls">Page addresses, one per line (up to 5)</label>
+        <div class="label"><label for="urls">Page addresses, one per line (up to 5)</label> <button class="tip" type="button" aria-label="Help: page check" data-tip="Add your own page, or a competitor's. The app reads its text and looks for the words of each sub-query. It is an estimate: it was right 82% of the time in tests.">?</button></div>
         <div class="row tall">
           <textarea id="urls" rows="3" spellcheck="false" placeholder="https://example.com/guide"></textarea>
           <button class="go" id="check-go">Check pages</button>
         </div>
       </form>
       <p class="status" id="check-status" role="status"></p>
+      <p class="key" id="key" hidden>
+        <span><i class="answered"></i>Answered</span> <span><i class="weak"></i>Weak</span> <span><i class="missing"></i>Missing</span> <span><i class="language"></i>Other language</span>
+        <button class="tip" type="button" aria-label="Help: colours and score" data-tip="Answered: one part of the page holds most of the words. Weak: some of them. Missing: few or none. Other language: the chatbot searched in a language the page is not written in. In the score, Answered counts 1 and Weak counts a half. Click a coloured cell to see why.">?</button>
+      </p>
       <div class="split" id="grid" hidden>
         <div class="heat"><table id="heat"></table></div>
         <aside id="detail" aria-live="polite"></aside>
@@ -86,7 +91,7 @@
     <li>Read the sub-queries message by message, with the words the chatbot added.</li>
     <li>Check your pages: which sub-queries they answer, and which they miss.</li>
   </ol>
-  <p>If a message shows no search, the chatbot answered from memory.</p>
+  <p>If a message shows no search, the chatbot probably answered from memory. Point at any <b>?</b> in the app for help on that part.</p>
   <table>
     <tr><th>ChatGPT</th><td>Normal chat link. Share links leave the searches out.</td></tr>
     <tr><th>Claude</th><td>Chat or share link. Set Claude's language to English.</td></tr>
@@ -94,7 +99,7 @@
     <tr><th>Grok, DeepSeek</th><td>Chat or share link.</td></tr>
     <tr><th>Gemini, Google AI Mode</th><td>They do not show their searches.</td></tr>
   </table>
-  <p>Everything stays on this computer.</p>
+  <p>Your chats stay on this computer. Only the pages you check are downloaded from the web.</p>
   <button class="go" data-close>Close</button>
 </dialog>
 
@@ -107,8 +112,10 @@
     <li>Click <b>Load unpacked</b> and choose this folder:<br><code id="addon-path"></code> <button type="button" id="copy-path">Copy</button></li>
     <li>Come back here and reload this page.</li>
   </ol>
+  <p>Already added, but the app says it is old? Open <code>chrome://extensions</code>, press the round arrow on <b>Fan-Out Explorer Reader</b>, then reload this page.</p>
   <button class="go" data-close>Close</button>
 </dialog>
+<div id="bubble" role="tooltip" hidden></div>
 <script src="/static/app.js"></script>
 </body>
 </html>

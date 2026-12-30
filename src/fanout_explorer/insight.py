@@ -7,7 +7,7 @@ import re
 from .lang import HANGUL, WORD, detect, terms
 from .model import Chat
 
-YEAR = re.compile(r"\b(?:19|20)\d{2}\b")
+YEAR = re.compile(r"(?<![A-Za-z0-9])(?:19|20)\d{2}(?![A-Za-z0-9])")
 KANA = re.compile(r"[\u3040-\u30ff]")
 JAPANESE_KANJI = re.compile(r"[薬覧価売円気実続総広検選]")
 HAN = re.compile(r"[\u4e00-\u9fff]")

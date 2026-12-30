@@ -107,3 +107,21 @@ def test_command_line(tmp_path, capsys):
     assert "4 messages, 5 sub-queries" in capsys.readouterr().out
     assert cli.main(["read", str(out)]) == 0  # a saved result opens again
     assert cli.main(["read", str(tmp_path / "nothing.json")]) == 1
+
+
+def test_page_check_says_when_there_are_too_many_pages():
+    urls = [f"https://x.test/{number}" for number in range(6)]
+    answer = client.post("/api/pages", json={"urls": urls, "queries": ["cats"]})
+    assert answer.status_code == 422 and "up to 5 pages" in answer.json()["detail"]
+
+
+def test_addon_and_app_have_the_same_version():
+    info = client.get("/api/info").json()
+    manifest = json.loads((Path(info["addon"]) / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["version"] == info["version"]
+
+
+def test_highlight_marks_whole_words_only():
+    from fanout_explorer.export import _highlight
+
+    assert _highlight("scary car", ["car"]) == "scary <mark>car</mark>"

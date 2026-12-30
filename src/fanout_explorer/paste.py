@@ -6,10 +6,12 @@ import json
 import re
 
 from .insight import explain
-from .model import Chat, Message, SubQuery
+from .model import Chat, Message, SubQuery, chat_from_dict
 from .readers import ReadError, read_chat
 
-PREFIX = re.compile(r"^(?:searched the web(?: for)?|searching(?: for)?|[-*•\d.)]+)\s*:?\s+", re.I)
+PREFIX = re.compile(
+    r"^(?:searched the web(?: for)?|searching(?: for)?|[-*•]|\d{1,3}[.)])\s*:?\s+", re.I
+)
 
 
 def read_text(text: str, platform: str = "", question: str = "") -> Chat:
@@ -21,10 +23,11 @@ def read_text(text: str, platform: str = "", question: str = "") -> Chat:
             data = json.loads(text)
         except json.JSONDecodeError as error:
             raise ReadError("This looks like chat data, but part of it is missing.") from error
-        if "chat" in data and "messages" in data["chat"]:
-            from .model import chat_from_dict
-
-            return chat_from_dict(data["chat"])
+        if isinstance(data.get("chat"), dict):
+            try:
+                return chat_from_dict(data["chat"])
+            except (AttributeError, KeyError, TypeError) as error:
+                raise ReadError("This saved result is not complete.") from error
         return read_chat(data, platform)
     lines = [PREFIX.sub("", line.strip()).strip(" \"'“”") for line in text.splitlines()]
     lines = [line for line in dict.fromkeys(lines) if line and line.lower() != "searched the web"]

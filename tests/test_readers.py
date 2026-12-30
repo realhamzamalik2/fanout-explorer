@@ -164,3 +164,33 @@ def test_paste_lines():
 def test_paste_cut_off_data():
     with pytest.raises(ReadError, match="part of it is missing"):
         read_text('{"messages": [')
+
+
+def test_claude_page_without_searches_warns_and_keeps_details():
+    rows = [{"role": "user", "text": "cats"}, {"role": "assistant", "queries": [], "sources": []}]
+    chat = read_chat({"rows": rows, "expected": 2, "details": 'button "Steps"'}, "claude")
+    assert "No searches were found" in chat.warnings[0]
+    assert chat.details == 'button "Steps"'
+
+
+def test_sources_without_a_search_are_not_called_memory():
+    source = {"url": "https://x.test/a"}
+    rows = [{"role": "user", "text": "cats"}, {"role": "assistant", "sources": [source]}]
+    message = read_chat({"rows": rows}, "claude").as_dict()["messages"][0]
+    assert "no search could be read" in message["silent"]
+
+
+def test_paste_keeps_numbers_that_belong_to_the_search():
+    chat = read_text("2026 best vacuum\n10 best hikes\n2) cat toys", question="x")
+    assert texts(chat.messages[0]) == ["2026 best vacuum", "10 best hikes", "cat toys"]
+
+
+@pytest.mark.parametrize("bad", ['{"chat":{"messages":[{}]}}', '{"chat":{"messages":[]}}'])
+def test_incomplete_saved_result(bad):
+    with pytest.raises(ReadError, match="not complete"):
+        read_text(bad)
+
+
+def test_korean_year_is_tagged():
+    chat = read_text("로봇청소기 추천 2026년", question="로봇청소기")
+    assert "year" in chat.messages[0].searches[0].tags

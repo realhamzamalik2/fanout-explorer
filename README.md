@@ -16,7 +16,7 @@ Many tools **guess** the sub-queries with an LLM. This one **reads** them from t
 | --- | --- |
 | What did the chatbot search for? | Every sub-query, under the message that caused it |
 | What did it add on its own? | Words you never typed are green: a year, a brand, another language |
-| Did it search at all? | Messages answered from memory are marked |
+| Did it search at all? | Messages without a search are marked |
 | Does my page answer it? | Answered, Weak, Missing or Other language, with the words that are absent |
 | Did the chatbot already see my site? | Shown when your page or site is among the sources it received |
 
@@ -38,7 +38,7 @@ Checked by hand on 30 December 2026.
 
 I asked ChatGPT four things about hiking near Seoul ([data](examples/chatgpt-seoul-hiking.json), [report](https://htmlpreview.github.io/?https://github.com/realhamzamalik2/fanout-explorer/blob/main/examples/report-seoul-hiking.html), [CSV](examples/sub-queries-seoul-hiking.csv)):
 
-- 4 messages led to 5 sub-queries. One message was answered from memory.
+- 4 messages led to 5 sub-queries. One message had no search.
 - I asked for "best hiking trails". ChatGPT added *winter, safety, duration, difficulty*. The chat was in late December.
 - A question in Korean was searched only in Korean, so an English page could not answer it.
 - An official guide to Seoul's best hiking trails scored Weak. It never mentions winter or safety.
@@ -68,7 +68,9 @@ Add the Chrome add-on once:
 2. Click **Load unpacked** and choose `src/fanout_explorer/addon` (`fanout addon` prints the full path).
 3. Reload the app. The top right corner says **Add-on ready**.
 
-No add-on? Open **Paste by hand instead** and paste the searches, one per line.
+After an update, press the round arrow on the add-on in `chrome://extensions`. The app tells you when the add-on is older than the app.
+
+No add-on? Open **Paste by hand instead** and paste the searches, one per line. Point at any **?** in the app for help.
 
 ### Command line
 
@@ -90,7 +92,7 @@ flowchart LR
   G[Your page] --> F
 ```
 
-- **The add-on** works only when you press the button. It opens that one link, copies the chat data the site itself loads, and closes the tab. It does not read passwords, cookies or other chats. The code is about 300 lines in [`addon/`](src/fanout_explorer/addon).
+- **The add-on** works only when you press the button. It opens that one link, copies the chat data the site itself loads, and closes the tab. It does not read passwords, cookies or other chats. The code is about 400 lines in [`addon/`](src/fanout_explorer/addon).
 - **The readers** turn five different layouts into one simple shape.
 - **The page check** splits a page into passages and looks for the sub-query's words, with English and Korean word forms. Long sub-queries may use up to three passages.
 
@@ -111,7 +113,7 @@ It is an estimate, so I measured it on 2,803 checks from [SQuAD](https://github.
 - Chatbots change their pages without notice. When a reader stops working, paste by hand and open an issue.
 - One chat is one sample. The same question can lead to other searches tomorrow, or for another person.
 - **A sub-query can reveal personal details.** Chatbots may add what they remember about you, such as your neighbourhood. Read the list before you share it.
-- Claude must be set to English, because its searches are read from the page.
+- Claude must be set to English, because its searches are read from the page. If none are found, the app says so and shows what the add-on saw.
 - Chinese and Japanese sub-queries are read, but word matching is basic there.
 - Covering a sub-query does not guarantee a citation.
 - Use it for your own chats, and check the terms of each service.
