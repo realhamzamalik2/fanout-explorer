@@ -1,0 +1,268 @@
+{
+ "title": "Beginner Seoul Hiking Trails",
+ "messages": [
+  {
+   "author": {
+    "role": "user"
+   },
+   "content": {
+    "content_type": "text",
+    "parts": [
+     "@Web search best hiking trails near Seoul for beginners"
+    ]
+   },
+   "metadata": {}
+  },
+  {
+   "author": {
+    "role": "tool",
+    "name": "web.run"
+   },
+   "content": {
+    "content_type": "text",
+    "parts": [
+     ""
+    ]
+   },
+   "metadata": {
+    "search_model_queries": {
+     "type": "search_model_queries",
+     "queries": [
+      "best beginner hiking trails near Seoul easy routes duration difficulty winter safety official tourism"
+     ]
+    }
+   }
+  },
+  {
+   "author": {
+    "role": "tool",
+    "name": "web.run"
+   },
+   "content": {
+    "content_type": "text",
+    "parts": [
+     ""
+    ]
+   },
+   "metadata": {
+    "search_result_groups": [
+     {
+      "entries": [
+       {
+        "url": "https://english.visitseoul.net/seoul-hiking/2026visitseoul-Gwanaksan-5/ENNkh56ma"
+       },
+       {
+        "url": "https://english.visitseoul.net/area/Seodalsan/ENPtr2tsi"
+       },
+       {
+        "url": "https://english.visitseoul.net/seoul-hiking"
+       },
+       {
+        "url": "https://english.visitkorea.or.kr/svc/contents/contentsView.do"
+       },
+       {
+        "url": "https://english.seoul.go.kr/beat-the-heat-with-top-summer-routes-on-the-seoul-trail/"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "author": {
+    "role": "assistant"
+   },
+   "content": {
+    "content_type": "text",
+    "parts": [
+     "(answer removed)"
+    ]
+   },
+   "metadata": {}
+  },
+  {
+   "author": {
+    "role": "user"
+   },
+   "content": {
+    "content_type": "text",
+    "parts": [
+     "@Web search which one is easiest to reach by subway, and what should I pack in January?"
+    ]
+   },
+   "metadata": {}
+  },
+  {
+   "author": {
+    "role": "tool",
+    "name": "web.run"
+   },
+   "content": {
+    "content_type": "text",
+    "parts": [
+     ""
+    ]
+   },
+   "metadata": {
+    "search_model_queries": {
+     "type": "search_model_queries",
+     "queries": [
+      "Seoul beginner hiking trails subway access Ansan Jarak-gil Namsan Achasan January winter trail conditions official"
+     ]
+    }
+   }
+  },
+  {
+   "author": {
+    "role": "tool",
+    "name": "web.run"
+   },
+   "content": {
+    "content_type": "text",
+    "parts": [
+     ""
+    ]
+   },
+   "metadata": {
+    "search_result_groups": [
+     {
+      "entries": [
+       {
+        "url": "https://english.visitseoul.net/nature/AchasanMountain/ENP027689"
+       },
+       {
+        "url": "https://english.visitseoul.net/nature/Ansan-Mountain/ENP037364"
+       },
+       {
+        "url": "https://english.visitseoul.net/editorspicks/SeoulHikingCourses/34235"
+       },
+       {
+        "url": "https://www.yourfriendinkorea.com/en/posts/seoul-hiking-guide"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "author": {
+    "role": "assistant"
+   },
+   "content": {
+    "content_type": "text",
+    "parts": [
+     "(answer removed)"
+    ]
+   },
+   "metadata": {}
+  },
+  {
+   "author": {
+    "role": "user"
+   },
+   "content": {
+    "content_type": "text",
+    "parts": [
+     "Web search 북한산은 겨울에 초보자에게 안전한가요?"
+    ]
+   },
+   "metadata": {}
+  },
+  {
+   "author": {
+    "role": "tool",
+    "name": "web.run"
+   },
+   "content": {
+    "content_type": "text",
+    "parts": [
+     ""
+    ]
+   },
+   "metadata": {
+    "search_model_queries": {
+     "type": "search_model_queries",
+     "queries": [
+      "북한산 국립공원 겨울철 탐방 안전 초보자 코스 공식 안내 2026",
+      "북한산 초보자 쉬운 탐방로 코스 난이도 북한산성 대남문 정릉 공식",
+      "북한산 겨울 산행 통제 탐방로 결빙 안전 공지 국립공원공단"
+     ]
+    }
+   }
+  },
+  {
+   "author": {
+    "role": "tool",
+    "name": "web.run"
+   },
+   "content": {
+    "content_type": "text",
+    "parts": [
+     ""
+    ]
+   },
+   "metadata": {
+    "search_result_groups": [
+     {
+      "entries": [
+       {
+        "url": "https://www.knps.or.kr/front/portal/visit/visitCourseGuide.do"
+       },
+       {
+        "url": "https://www.knps.or.kr/portal/dulegil/bukhansan/course10.do"
+       },
+       {
+        "url": "https://mediahub.seoul.go.kr/archives/2020039"
+       },
+       {
+        "url": "https://bukhan.knps.or.kr/front/portal/visit/visitCourseMain.do"
+       },
+       {
+        "url": "https://ollaga.com/closures"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "author": {
+    "role": "assistant"
+   },
+   "content": {
+    "content_type": "text",
+    "parts": [
+     "(answer removed)"
+    ]
+   },
+   "metadata": {}
+  },
+  {
+   "author": {
+    "role": "user"
+   },
+   "content": {
+    "content_type": "text",
+    "parts": [
+     "thanks! rewrite that as a three-item checklist in English"
+    ]
+   },
+   "metadata": {}
+  },
+  {
+   "author": {
+    "role": "assistant"
+   },
+   "content": {
+    "content_type": "text",
+    "parts": [
+     "(answer removed)"
+    ]
+   },
+   "metadata": {}
+  }
+ ],
+ "page_info": {
+  "has_previous_page": false
+ }
+}

@@ -1,0 +1,6 @@
+﻿platform,message,user_message,step,agent,searched,sub_query,language,added_words,tags,status: https://english.visitseoul.net/editorspicks/SeoulHikingCourses/ENN034229,status: https://en.wikipedia.org/wiki/Bukhansan,status: https://ko.wikipedia.org/wiki/북한산
+chatgpt,1,best hiking trails near Seoul for beginners,1,,web,best beginner hiking trails near Seoul easy routes duration difficulty winter safety official tourism,en,easy routes duration difficulty winter safety official tourism,,weak,missing,language
+chatgpt,2,"which one is easiest to reach by subway, and what should I pack in January?",1,,web,Seoul beginner hiking trails subway access Ansan Jarak-gil Namsan Achasan January winter trail conditions official,en,access Ansan Jarak gil Namsan Achasan winter conditions official,,weak,missing,language
+chatgpt,3,북한산은 겨울에 초보자에게 안전한가요?,1,,web,북한산 국립공원 겨울철 탐방 안전 초보자 코스 공식 안내 2026,ko,국립공원 탐방 코스 공식 안내 2026,year,language,language,missing
+chatgpt,3,북한산은 겨울에 초보자에게 안전한가요?,1,,web,북한산 초보자 쉬운 탐방로 코스 난이도 북한산성 대남문 정릉 공식,ko,쉬운 탐방로 코스 난이도 대남문 정릉 공식,,language,language,answered
+chatgpt,3,북한산은 겨울에 초보자에게 안전한가요?,1,,web,북한산 겨울 산행 통제 탐방로 결빙 안전 공지 국립공원공단,ko,산행 통제 탐방로 결빙 공지 국립공원공단,,language,language,missing

@@ -1,0 +1,162 @@
+"""The local web app. It listens on this computer only and keeps nothing on disk."""
+
+from __future__ import annotations
+
+import threading
+import webbrowser
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.responses import FileResponse, Response
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from .. import __version__, export
+from ..coverage import Match, PageReport, check_page, seen_by_chatbot
+from ..fetch import Fetcher, FetchError
+from ..model import chat_from_dict
+from ..passages import read_page
+from ..paste import read_text
+from ..platforms import PLATFORMS, LinkError, check_link
+from ..readers import ReadError, read_chat
+
+HERE = Path(__file__).parent
+app = FastAPI(title="Fan-Out Explorer", version=__version__, docs_url=None, redoc_url=None)
+# Refuse other host names, so a website cannot reach this app through a DNS trick.
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
+app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
+
+
+class Link(BaseModel):
+    link: str
+    platform: str = ""
+
+
+class Captured(BaseModel):
+    platform: str
+    url: str = ""
+    data: dict[str, Any]
+
+
+class Pasted(BaseModel):
+    text: str = Field(max_length=30_000_000)
+    platform: str = ""
+    question: str = ""
+
+
+class PageRequest(BaseModel):
+    urls: list[str] = Field(max_length=5)
+    queries: list[str] = Field(max_length=300)
+    sources: list[str] = Field(default=[], max_length=5000)
+
+
+class ExportRequest(BaseModel):
+    chat: dict[str, Any]
+    pages: list[dict[str, Any]] = []
+
+
+def fetcher() -> Fetcher:
+    return Fetcher(snapshot=getattr(app.state, "snapshot", None))
+
+
+@app.get("/")
+def home() -> FileResponse:
+    return FileResponse(HERE / "templates" / "index.html", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/api/info")
+def info() -> dict:
+    return {
+        "version": __version__,
+        "addon": str(HERE.parent / "addon"),
+        "platforms": [
+            {"key": p.key, "name": p.name, "hosts": p.hosts, "readable": p.readable, "hint": p.hint}
+            for p in PLATFORMS
+        ],
+    }
+
+
+@app.post("/api/link")
+def link(request: Link) -> dict:
+    try:
+        platform, url = check_link(request.link, request.platform)
+    except LinkError as error:
+        raise HTTPException(422, str(error)) from error
+    return {"platform": platform.key, "name": platform.name, "url": url}
+
+
+@app.post("/api/read")
+def read(request: Captured) -> dict:
+    try:
+        return read_chat(request.data, request.platform, request.url).as_dict()
+    except ReadError as error:
+        raise HTTPException(422, str(error)) from error
+
+
+@app.post("/api/paste")
+def paste(request: Pasted) -> dict:
+    try:
+        return read_text(request.text, request.platform, request.question).as_dict()
+    except ReadError as error:
+        raise HTTPException(422, str(error)) from error
+
+
+@app.post("/api/pages")
+def pages(request: PageRequest) -> dict:
+    if not request.queries:
+        raise HTTPException(422, "This chat has no sub-queries to check.")
+    urls = [url.strip() for url in request.urls if url.strip()]
+    if not urls:
+        raise HTTPException(422, "Add at least one page address.")
+    source, found = fetcher(), []
+    try:
+        for url in urls:
+            try:
+                report = check_page(read_page(source.get(url), url), request.queries)
+            except FetchError as error:
+                found.append({"url": url, "error": str(error)})
+                continue
+            found.append({**report.as_dict(), "seen": seen_by_chatbot(url, request.sources)})
+    finally:
+        source.close()
+    return {"pages": found}
+
+
+@app.post("/api/export/{kind}")
+def save(kind: str, request: ExportRequest) -> Response:
+    writers = {
+        "csv": (export.to_csv, "text/csv; charset=utf-8"),
+        "json": (export.to_json, "application/json"),
+        "html": (export.to_html, "text/html; charset=utf-8"),
+    }
+    if kind not in writers:
+        raise HTTPException(404, "Unknown format.")
+    try:
+        chat = chat_from_dict(request.chat)
+        reports = []
+        for item in request.pages:
+            if "error" in item:
+                continue
+            fields = {key: item[key] for key in PageReport.__dataclass_fields__ if key in item}
+            fields["matches"] = [Match(**match) for match in item["matches"]]
+            reports.append(PageReport(**fields))
+    except (KeyError, TypeError) as error:
+        raise HTTPException(422, "The result to save is not complete.") from error
+    write, media = writers[kind]
+    return Response(
+        write(chat, reports),
+        media_type=media,
+        headers={"Content-Disposition": f'attachment; filename="sub-queries.{kind}"'},
+    )
+
+
+def serve(port: int, open_browser: bool = True) -> None:
+    import uvicorn
+
+    address = f"http://127.0.0.1:{port}"
+    print(f"Fan-Out Explorer is running at {address}  (Ctrl+C to stop)")
+    if open_browser:
+        threading.Timer(1.0, webbrowser.open, args=(address,)).start()
+    uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")

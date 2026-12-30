@@ -1,0 +1,39 @@
+{
+ "title": "Beginner hiking trails near Seoul",
+ "expected": 4,
+ "rows": [
+  {
+   "role": "user",
+   "text": "Search the web: best hiking trails near Seoul for beginners"
+  },
+  {
+   "role": "assistant",
+   "queries": [
+    "best easy hiking trails near Seoul for beginners",
+    "Seoul winter hiking beginners Ansan Inwangsan Achasan trail icy crampons"
+   ],
+   "sources": [
+    {
+     "url": "https://creatrip.com/en/blog/12512"
+    },
+    {
+     "url": "https://blog.trazy.com/seoul-hiking-guide/"
+    },
+    {
+     "url": "https://koreatodo.com/best-hiking-trails-korea"
+    }
+   ]
+  },
+  {
+   "role": "user",
+   "text": "북한산은 겨울에 초보자에게 안전한가요?"
+  },
+  {
+   "role": "assistant",
+   "queries": [
+    "북한산 겨울 산행 초보자 안전 아이젠 백운대 결빙 탐방로 통제 둘레길"
+   ],
+   "sources": []
+  }
+ ]
+}

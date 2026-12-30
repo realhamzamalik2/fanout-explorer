@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fan-Out Explorer</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23b9d94c'/><path d='M7 16h7M14 16L24 8M14 16h11M14 16l10 8' stroke='%23141611' stroke-width='3' fill='none' stroke-linecap='round'/></svg>">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <strong class="brand">Fan-Out Explorer</strong>
+  <button class="link" id="help-open" type="button" aria-haspopup="dialog">How it works</button>
+  <button class="addon" id="addon-state" type="button" aria-haspopup="dialog"><i></i><span>Looking for the add-on</span></button>
+</header>
+
+<main>
+  <form class="ask" id="ask">
+    <label for="link">Chat link</label>
+    <div class="row">
+      <input id="link" type="text" placeholder="https://chatgpt.com/c/..." autocomplete="off" spellcheck="false">
+      <select id="platform" aria-label="Platform"><option value="">Platform</option></select>
+      <button class="go" id="go">Find sub-queries</button>
+    </div>
+  </form>
+  <p class="status" id="status" role="status"></p>
+
+  <details class="manual" id="manual">
+    <summary>Paste by hand instead</summary>
+    <form id="paste">
+      <label for="p-question">What you asked</label>
+      <input id="p-question" type="text" autocomplete="off">
+      <label for="p-text">The searches, one per line, or saved chat data</label>
+      <textarea id="p-text" rows="5" spellcheck="false"></textarea>
+      <button class="go">Show</button>
+    </form>
+  </details>
+
+  <nav class="chats" id="chats" aria-label="Chats read so far" hidden></nav>
+
+  <section id="result" hidden>
+    <div class="head">
+      <div>
+        <h1 id="title"></h1>
+        <p class="facts" id="facts"></p>
+      </div>
+      <div class="save">Save as
+        <button type="button" data-save="csv">CSV</button>
+        <button type="button" data-save="html">Report</button>
+        <button type="button" data-save="json">JSON</button>
+      </div>
+    </div>
+    <div id="warnings"></div>
+    <div class="switch" role="tablist" aria-label="Views">
+      <button role="tab" id="tab-queries" aria-controls="queries" aria-selected="true">Sub-queries</button>
+      <button role="tab" id="tab-pages" aria-controls="pages" aria-selected="false">Page check</button>
+    </div>
+
+    <div id="queries" role="tabpanel" aria-labelledby="tab-queries">
+      <p class="legend"><mark>Green words</mark> were added by the chatbot. You never typed them. A chatbot may also add details it remembers about you, so read this list before you share it.</p>
+      <div id="messages"></div>
+    </div>
+
+    <div id="pages" role="tabpanel" aria-labelledby="tab-pages" hidden>
+      <form id="check">
+        <label for="urls">Page addresses, one per line (up to 5)</label>
+        <div class="row tall">
+          <textarea id="urls" rows="3" spellcheck="false" placeholder="https://example.com/guide"></textarea>
+          <button class="go" id="check-go">Check pages</button>
+        </div>
+      </form>
+      <p class="status" id="check-status" role="status"></p>
+      <div class="split" id="grid" hidden>
+        <div class="heat"><table id="heat"></table></div>
+        <aside id="detail" aria-live="polite"></aside>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="help" aria-labelledby="help-title">
+  <h2 id="help-title">How it works</h2>
+  <p>When a chatbot searches the web, it rewrites your message into its own searches. Those are the sub-queries. Pages that answer them are the pages it can cite.</p>
+  <ol>
+    <li>Paste the link of a chat. The add-on opens it in your own browser, copies the searches and closes the tab.</li>
+    <li>Read the sub-queries message by message, with the words the chatbot added.</li>
+    <li>Check your pages: which sub-queries they answer, and which they miss.</li>
+  </ol>
+  <p>If a message shows no search, the chatbot answered from memory.</p>
+  <table>
+    <tr><th>ChatGPT</th><td>Normal chat link. Share links leave the searches out.</td></tr>
+    <tr><th>Claude</th><td>Chat or share link. Set Claude's language to English.</td></tr>
+    <tr><th>Perplexity</th><td>Chat or share link.</td></tr>
+    <tr><th>Grok, DeepSeek</th><td>Chat or share link.</td></tr>
+    <tr><th>Gemini, Google AI Mode</th><td>They do not show their searches.</td></tr>
+  </table>
+  <p>Everything stays on this computer.</p>
+  <button class="go" data-close>Close</button>
+</dialog>
+
+<dialog id="setup" aria-labelledby="setup-title">
+  <h2 id="setup-title">Add the Chrome add-on</h2>
+  <p>You do this once.</p>
+  <ol>
+    <li>Open <code>chrome://extensions</code> in a new tab.</li>
+    <li>Turn on <b>Developer mode</b>, at the top right.</li>
+    <li>Click <b>Load unpacked</b> and choose this folder:<br><code id="addon-path"></code> <button type="button" id="copy-path">Copy</button></li>
+    <li>Come back here and reload this page.</li>
+  </ol>
+  <button class="go" data-close>Close</button>
+</dialog>
+<script src="/static/app.js"></script>
+</body>
+</html>

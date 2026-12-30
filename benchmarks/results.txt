@@ -1,0 +1,27 @@
+133 articles, 2683 checks to fit, 2803 to measure
+
+Word match (what the app uses)
+  all          AUC 0.898  right 82.2%  missing taken for answered 18.7%
+  1 question   AUC 0.858  right 77.9%  missing taken for answered 26.2%
+  2 questions  AUC 0.913  right 83.0%  missing taken for answered 15.8%
+  3 questions  AUC 0.936  right 86.0%  missing taken for answered 13.4%
+  English      AUC 0.856  right 77.2%  missing taken for answered 25.8%
+  Korean       AUC 0.932  right 85.7%  missing taken for answered 12.3%
+  'Answered' is right 89.6%, 'Missing' is right 83.3%, 'Weak' is 15.4% of all
+  fitted 11.39 -6.56, in use (11.39, -6.56)
+
+Similarity of 0.80 or more
+  all          AUC 0.741  right 59.3%  missing taken for answered 93.2%
+  1 question   AUC 0.723  right 58.9%  missing taken for answered 88.6%
+  2 questions  AUC 0.735  right 58.8%  missing taken for answered 94.8%
+  3 questions  AUC 0.765  right 60.1%  missing taken for answered 97.0%
+  English      AUC 0.695  right 54.7%  missing taken for answered 86.1%
+  Korean       AUC 0.826  right 62.4%  missing taken for answered 99.7%
+
+Word match and similarity together
+  all          AUC 0.910  right 83.6%  missing taken for answered 17.7%
+  1 question   AUC 0.872  right 78.8%  missing taken for answered 26.2%
+  2 questions  AUC 0.920  right 85.6%  missing taken for answered 12.8%
+  3 questions  AUC 0.945  right 86.7%  missing taken for answered 13.4%
+  English      AUC 0.858  right 77.2%  missing taken for answered 20.7%
+  Korean       AUC 0.940  right 88.1%  missing taken for answered 15.0%
