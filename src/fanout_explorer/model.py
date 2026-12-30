@@ -5,6 +5,11 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 
 
+def _text(value: object) -> str:
+    """Chat data comes from outside. Anything that is not text or a number becomes empty."""
+    return str(value) if isinstance(value, (str, int, float)) else ""
+
+
 @dataclass
 class SubQuery:
     text: str
@@ -14,6 +19,12 @@ class SubQuery:
     language: str = ""
     added: list[str] = field(default_factory=list)  # words the user never typed
     tags: list[str] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        self.text, self.agent, self.where = _text(self.text), _text(self.agent), _text(self.where)
+        self.step, self.language = int(self.step), _text(self.language)
+        self.added = [_text(word) for word in self.added]
+        self.tags = [_text(tag) for tag in self.tags]
 
 
 @dataclass
@@ -28,6 +39,9 @@ class Message:
     text: str
     searches: list[SubQuery] = field(default_factory=list)
     sources: list[Source] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        self.number, self.text = int(self.number), _text(self.text)
 
     @property
     def silent(self) -> str:
@@ -47,6 +61,9 @@ class Chat:
     messages: list[Message] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     details: str = ""  # what the add-on saw when it found no searches, for a bug report
+
+    def __post_init__(self) -> None:
+        self.platform, self.title, self.url = map(_text, (self.platform, self.title, self.url))
 
     @property
     def total(self) -> int:

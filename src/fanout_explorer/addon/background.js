@@ -12,6 +12,7 @@ const SITES = {
   claude: { matches: ["https://claude.ai/*"], script: "claude.js", world: "ISOLATED" },
 };
 const LIMIT_MS = 60000;
+const RETRY_MS = 25000;
 let job = null;
 
 function allowed(platform, url) {
@@ -58,6 +59,7 @@ async function read(platform, url) {
   const done = new Promise((resolve) => (finish = resolve));
   job = { tabId: null, finish };
   let tab = null;
+  let retry = 0;
   // Chrome puts an idle add-on to sleep after 30 seconds. A tiny call keeps it awake while waiting.
   const awake = setInterval(() => chrome.runtime.getPlatformInfo(), 20000);
   const timer = setTimeout(
@@ -74,11 +76,16 @@ async function read(platform, url) {
     // Claude folds its searches, so that tab must be visible for the page to draw them.
     tab = await chrome.tabs.create({ url, active: platform === "claude" });
     job.tabId = tab.id;
+    // A site sometimes stalls on the first load. Load the chat once more before giving up.
+    if (platform !== "claude") {
+      retry = setTimeout(() => chrome.tabs.reload(tab.id).catch(() => {}), RETRY_MS);
+    }
     return await done;
   } catch (error) {
     return { error: String(error.message || error) };
   } finally {
     clearTimeout(timer);
+    clearTimeout(retry);
     clearInterval(awake);
     job = null;
     await chrome.scripting.unregisterContentScripts().catch(() => {});

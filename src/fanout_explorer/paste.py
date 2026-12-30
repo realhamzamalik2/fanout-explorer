@@ -21,12 +21,12 @@ def read_text(text: str, platform: str = "", question: str = "") -> Chat:
     if text.startswith("{"):
         try:
             data = json.loads(text)
-        except json.JSONDecodeError as error:
+        except (json.JSONDecodeError, RecursionError) as error:
             raise ReadError("This looks like chat data, but part of it is missing.") from error
         if isinstance(data.get("chat"), dict):
             try:
                 return chat_from_dict(data["chat"])
-            except (AttributeError, KeyError, TypeError) as error:
+            except (AttributeError, KeyError, TypeError, ValueError) as error:
                 raise ReadError("This saved result is not complete.") from error
         return read_chat(data, platform)
     lines = [PREFIX.sub("", line.strip()).strip(" \"'“”") for line in text.splitlines()]

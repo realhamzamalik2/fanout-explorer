@@ -22,7 +22,7 @@ STATUS = {
 
 def _safe(value: str) -> str:
     """Stop a spreadsheet from running a cell that starts like a formula."""
-    return "'" + value if value[:1] in ("=", "+", "-", "@", "\t") else value
+    return "'" + value if value[:1] in ("=", "+", "-", "@", "\t", "\r") else value
 
 
 def to_csv(chat: Chat, pages: list[PageReport] | None = None) -> str:
@@ -98,13 +98,17 @@ def to_html(chat: Chat, pages: list[PageReport] | None = None) -> str:
         parts.append("</ol>")
     if pages:
         parts.append("<h2>Page check</h2><div class=wrap><table><tr><th>Sub-query</th>")
-        parts += [f"<th>{escape(page.title or page.url)}<br>{page.score}%</th>" for page in pages]
+        parts += [
+            f"<th>{escape(page.title or page.url)}<br>{int(page.score)}%</th>" for page in pages
+        ]
         parts.append("</tr>")
         for row, match in enumerate(pages[0].matches):
             parts.append(f"<tr><td>{escape(match.query)}</td>")
             for page in pages:
                 cell = page.matches[row]
-                parts.append(f"<td class={cell.status}>{STATUS[cell.status]}</td>")
+                parts.append(
+                    f"<td class={escape(cell.status, quote=True)}>{STATUS[cell.status]}</td>"
+                )
             parts.append("</tr>")
         parts.append("</table></div>")
         parts.append(

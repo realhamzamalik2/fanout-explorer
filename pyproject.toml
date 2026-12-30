@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "fanout-explorer"
-version = "0.2.0"
+version = "0.2.1"
 description = "See the real sub-queries behind an AI chat, message by message, and check which ones your page answers."
 readme = "README.md"
 license = { text = "MIT" }

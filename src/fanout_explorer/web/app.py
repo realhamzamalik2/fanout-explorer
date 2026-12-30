@@ -7,7 +7,7 @@ import webbrowser
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -25,7 +25,27 @@ from ..readers import ReadError, read_chat
 HERE = Path(__file__).parent
 app = FastAPI(title="Fan-Out Explorer", version=__version__, docs_url=None, redoc_url=None)
 # Refuse other host names, so a website cannot reach this app through a DNS trick.
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+HEADERS = {
+    # Only this app's own files may run or load, and no other site may show the app in a frame.
+    "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; object-src 'none'; "
+    "base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+}
+
+
+@app.middleware("http")
+async def own_page_only(request: Request, call_next) -> Response:
+    """Refuse requests that another website sends through the user's browser."""
+    origin = request.headers.get("origin")
+    if origin is not None and origin != f"http://{request.headers.get('host')}":
+        return Response("Only the Fan-Out Explorer page can use this.", 403)
+    answer = await call_next(request)
+    answer.headers.update(HEADERS)
+    return answer
+
+
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 
 
@@ -146,11 +166,12 @@ def save(kind: str, request: ExportRequest) -> Response:
             fields = {key: item[key] for key in PageReport.__dataclass_fields__ if key in item}
             fields["matches"] = [Match(**match) for match in item["matches"]]
             reports.append(PageReport(**fields))
-    except (KeyError, TypeError) as error:
+        write, media = writers[kind]
+        content = write(chat, reports)
+    except (KeyError, TypeError, ValueError, AttributeError, IndexError) as error:
         raise HTTPException(422, "The result to save is not complete.") from error
-    write, media = writers[kind]
     return Response(
-        write(chat, reports),
+        content,
         media_type=media,
         headers={"Content-Disposition": f'attachment; filename="sub-queries.{kind}"'},
     )

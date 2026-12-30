@@ -112,6 +112,7 @@ It is an estimate, so I measured it on 2,803 checks from [SQuAD](https://github.
 
 - Chatbots change their pages without notice. When a reader stops working, paste by hand and open an issue.
 - One chat is one sample. The same question can lead to other searches tomorrow, or for another person.
+- **It runs on your computer only.** The app refuses requests from other websites, the page check refuses private network addresses, and there is no database or account.
 - **A sub-query can reveal personal details.** Chatbots may add what they remember about you, such as your neighbourhood. Read the list before you share it.
 - Claude must be set to English, because its searches are read from the page. If none are found, the app says so and shows what the add-on saw.
 - Chinese and Japanese sub-queries are read, but word matching is basic there.

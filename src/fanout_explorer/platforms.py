@@ -73,7 +73,10 @@ def check_link(link: str, chosen: str = "") -> tuple[Platform, str]:
         raise LinkError("Paste a chat link first.")
     if not re.match(r"^https?://", link, re.IGNORECASE):
         link = "https://" + link
-    parts = urlsplit(link)
+    try:
+        parts = urlsplit(link)
+    except ValueError as error:
+        raise LinkError("This is not a complete link. Copy it from the address bar.") from error
     host = (parts.hostname or "").lower()
     found = next((item for item in PLATFORMS if host in item.hosts), None)
     if found is None:

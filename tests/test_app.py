@@ -11,7 +11,7 @@ from fanout_explorer.web.app import app
 
 ROOT = Path(__file__).parent.parent
 ADDON = ROOT / "src/fanout_explorer/addon"
-client = TestClient(app)
+client = TestClient(app, base_url="http://127.0.0.1:8322")
 
 
 def chat():

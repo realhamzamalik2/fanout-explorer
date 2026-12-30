@@ -107,7 +107,8 @@ def read_perplexity(data: dict) -> Chat:
         raise ReadError("No entries found in the Perplexity data.")
     chat = Chat("perplexity")
     for entry in entries:
-        chat.title = chat.title or entry.get("thread_title") or ""
+        title = entry.get("thread_title")
+        chat.title = chat.title or (title if isinstance(title, str) else "")
         message = Message(len(chat.messages) + 1, entry.get("query_str") or "")
         step = 0
         for node in _walk(entry.get("blocks") or []):
@@ -261,7 +262,9 @@ def read_chat(data: Any, platform: str = "", url: str = "") -> Chat:
         raise ReadError(f"Unknown platform: {platform}")
     try:
         chat = READERS[platform](data)
-    except (AttributeError, TypeError, KeyError) as error:
+    except ReadError:
+        raise
+    except (AttributeError, TypeError, KeyError, ValueError, RecursionError) as error:
         raise ReadError(f"The {platform} data has a layout I do not know yet.") from error
     chat.url = url
     if not any(message.text or message.searches for message in chat.messages):
