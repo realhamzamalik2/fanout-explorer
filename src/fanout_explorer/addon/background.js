@@ -98,8 +98,12 @@ chrome.tabs.onRemoved.addListener((id) => {
 });
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
+  const local = /^http:\/\/(127\.0\.0\.1|localhost):8322\//.test(sender.url || "");
+  if (message.type === "reload" && local) {
+    chrome.runtime.reload(); // picks up new add-on files after an update
+    return false;
+  }
   if (message.type === "read") {
-    const local = /^http:\/\/(127\.0\.0\.1|localhost):8322\//.test(sender.url || "");
     if (!local) return false;
     const home = sender.tab && sender.tab.id;
     read(message.platform, message.url).then((answer) => {

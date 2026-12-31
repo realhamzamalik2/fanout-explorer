@@ -52,9 +52,17 @@ window.addEventListener("message", (event) => {
   }
 });
 
+function older(version, needed) {
+  const [a, b] = [version, needed].map((text) => text.split(".").map((part) => Number(part) || 0));
+  for (let place = 0; place < 3; place += 1) {
+    if ((a[place] || 0) !== (b[place] || 0)) return (a[place] || 0) < (b[place] || 0);
+  }
+  return false;
+}
+
 function showAddon() {
   if (!state.addon || !state.version) return;
-  state.stale = state.addon !== state.version;
+  state.stale = older(state.addon, state.needed);
   $("addon-state").classList.toggle("on", !state.stale);
   $("addon-state").lastElementChild.textContent = state.stale ? "Reload the add-on" : "Add-on ready";
 }
@@ -383,7 +391,15 @@ document.querySelectorAll("[data-save]").forEach((button) => {
   });
 });
 $("help-open").addEventListener("click", () => $("help").showModal());
-$("addon-state").addEventListener("click", () => { if (!state.addon || state.stale) $("setup").showModal(); });
+$("addon-state").addEventListener("click", () => {
+  const tried = sessionStorage.getItem("addon-reload") === state.version;
+  if (state.stale && !tried && !older(state.addon, "0.3.1")) {
+    sessionStorage.setItem("addon-reload", state.version); // once only, never in a loop
+    // The add-on can reload itself from its folder. Then this page needs a fresh start too.
+    window.postMessage({ from: "fanout-page", type: "reload" }, location.origin);
+    setTimeout(() => location.reload(), 1500);
+  } else if (!state.addon || state.stale) $("setup").showModal();
+});
 document.querySelectorAll("[data-close]").forEach((button) => {
   button.addEventListener("click", () => button.closest("dialog").close());
 });
@@ -396,6 +412,7 @@ $("copy-path").addEventListener("click", async () => {
   const info = await (await fetch("/api/info")).json();
   state.platforms = info.platforms;
   state.version = info.version;
+  state.needed = info.addon_needed || info.version;
   showAddon();
   $("addon-path").textContent = info.addon;
   for (const item of info.platforms) {

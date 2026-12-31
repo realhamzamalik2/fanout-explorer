@@ -9,7 +9,7 @@ from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -23,6 +23,7 @@ from ..platforms import PLATFORMS, LinkError, check_link
 from ..readers import ReadError, read_chat
 
 HERE = Path(__file__).parent
+ADDON_NEEDED = "0.2.1"  # the oldest add-on that works with this version of the app
 app = FastAPI(title="Fan-Out Explorer", version=__version__, docs_url=None, redoc_url=None)
 # Refuse other host names, so a website cannot reach this app through a DNS trick.
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
@@ -32,6 +33,7 @@ HEADERS = {
     "base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
+    "Cache-Control": "no-cache",  # always ask for the newest file
 }
 
 
@@ -82,14 +84,17 @@ def fetcher() -> Fetcher:
 
 
 @app.get("/")
-def home() -> FileResponse:
-    return FileResponse(HERE / "templates" / "index.html", headers={"Cache-Control": "no-cache"})
+def home() -> HTMLResponse:
+    page = (HERE / "templates" / "index.html").read_text(encoding="utf-8")
+    # The version in the address makes the browser load the new script and style after an update.
+    return HTMLResponse(page.replace("{version}", __version__))
 
 
 @app.get("/api/info")
 def info() -> dict:
     return {
         "version": __version__,
+        "addon_needed": ADDON_NEEDED,
         "addon": str(HERE.parent / "addon"),
         "platforms": [
             {"key": p.key, "name": p.name, "hosts": p.hosts, "readable": p.readable, "hint": p.hint}

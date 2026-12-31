@@ -10,6 +10,8 @@ if (location.port === PORT) {
     if (!data || data.from !== "fanout-page") return;
     if (data.type === "hello") {
       say({ type: "ready", version: chrome.runtime.getManifest().version });
+    } else if (data.type === "reload") {
+      chrome.runtime.sendMessage({ type: "reload" }).catch(() => {});
     } else if (data.type === "read") {
       chrome.runtime
         .sendMessage({ type: "read", platform: data.platform, url: data.url })

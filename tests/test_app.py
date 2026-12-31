@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from fanout_explorer import cli
+from fanout_explorer import __version__, cli
 from fanout_explorer.platforms import PLATFORMS, LinkError, check_link
 from fanout_explorer.web.app import app
 
@@ -97,6 +97,14 @@ def test_other_host_names_are_refused():
 def test_page_and_static_files():
     assert "Find sub-queries" in client.get("/").text
     assert client.get("/static/app.js").status_code == 200
+
+
+def test_an_update_reaches_the_browser():
+    page = client.get("/").text
+    for file in ("app.js", "style.css"):
+        assert f"/static/{file}?v={__version__}" in page
+        assert client.get(f"/static/{file}").headers["cache-control"] == "no-cache"
+    assert "{version}" not in page
 
 
 def test_addon_covers_every_readable_platform():
