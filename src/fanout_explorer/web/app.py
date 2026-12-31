@@ -152,6 +152,7 @@ def pages(request: PageRequest) -> dict:
 def save(kind: str, request: ExportRequest) -> Response:
     writers = {
         "csv": (export.to_csv, "text/csv; charset=utf-8"),
+        "pages": (export.to_pages_csv, "text/csv; charset=utf-8"),
         "json": (export.to_json, "application/json"),
         "html": (export.to_html, "text/html; charset=utf-8"),
     }
@@ -170,10 +171,11 @@ def save(kind: str, request: ExportRequest) -> Response:
         content = write(chat, reports)
     except (KeyError, TypeError, ValueError, AttributeError, IndexError) as error:
         raise HTTPException(422, "The result to save is not complete.") from error
+    name = "pages-found.csv" if kind == "pages" else f"sub-queries.{kind}"
     return Response(
         content,
         media_type=media,
-        headers={"Content-Disposition": f'attachment; filename="sub-queries.{kind}"'},
+        headers={"Content-Disposition": f'attachment; filename="{name}"'},
     )
 
 

@@ -194,3 +194,104 @@ def test_incomplete_saved_result(bad):
 def test_korean_year_is_tagged():
     chat = read_text("로봇청소기 추천 2026년", question="로봇청소기")
     assert "year" in chat.messages[0].searches[0].tags
+
+
+def pages(message):
+    return [(page.url, page.status, page.queries) for page in message.sources]
+
+
+def test_chatgpt_pages_found_and_cited():
+    link = "https://a.test/x"
+    data = {
+        "messages": [
+            {"author": {"role": "user"}, "content": {"parts": ["q"]}},
+            {
+                "author": {"role": "tool"},
+                "metadata": {
+                    "search_result_groups": [
+                        {"entries": [{"url": link, "title": "A"}, {"url": "https://b.test"}]}
+                    ]
+                },
+            },
+            {
+                "author": {"role": "assistant"},
+                "metadata": {
+                    "content_references": [
+                        {
+                            "type": "grouped_webpages",
+                            "items": [{"url": f"{link}?utm_source=openai"}],
+                        },
+                        {"type": "image_group", "images": [{"url": "https://pic.test/1.png"}]},
+                    ]
+                },
+            },
+        ]
+    }
+    message = read_chat(data, "chatgpt").messages[0]
+    assert pages(message) == [(link, "cited", []), ("https://b.test", "found", [])]
+    assert (message.sources[0].title, message.sources[0].site) == ("A", "a.test")
+
+
+def test_perplexity_numbers_in_the_answer_are_citations():
+    listed = [{"url": f"https://{name}.test", "name": name} for name in "abc"]
+    blocks = [
+        {"intended_usage": "ask_text", "markdown_block": {"answer": "Yes.[1][3] No.[9]"}},
+        {"intended_usage": "web_results", "web_result_block": {"web_results": listed}},
+    ]
+    chat = read_chat({"entries": [{"query_str": "q", "blocks": blocks}]})
+    assert [page.status for page in chat.messages[0].sources] == ["cited", "found", "cited"]
+
+
+def test_grok_pages_know_their_sub_query():
+    def result(url):
+        return {"toolResult": {"toolCallId": "7", "webSearch": {"webpages": [{"url": url}]}}}
+
+    chunks = [
+        {"toolUsageCard": {"toolUsageCardId": "7", "webSearch": {"args": {"query": "cats"}}}},
+        result("https://a.test"),
+        result("https://b.test"),
+        {
+            "toolUsageCard": {
+                "toolUsageCardId": "8",
+                "browsePage": {"args": {"url": "https://b.test"}},
+            }
+        },
+        {"renderCitation": {"url": "https://a.test"}},
+    ]
+    responses = [
+        {"sender": "human", "message": "q"},
+        {"sender": "ASSISTANT", "outputChunks": chunks},
+    ]
+    chat = read_chat({"responses": responses})
+    assert sorted(pages(chat.messages[0])) == [
+        ("https://a.test", "cited", ["cats"]),
+        ("https://b.test", "opened", ["cats"]),
+    ]
+
+
+def test_deepseek_pages_opened_and_cited():
+    fragments = [
+        {
+            "id": 1,
+            "type": "TOOL_SEARCH",
+            "queries": [{"query": "one"}, {"query": "two"}],
+            "results": [
+                {"url": "https://a.test/#1", "query_indexes": [1]},
+                {"url": "https://b.test", "query_indexes": [0, 1, 9]},
+                {"url": "https://c.test", "query_indexes": []},
+            ],
+        },
+        {"id": 2, "type": "TOOL_OPEN", "result": {"url": "https://a.test/#1"}},
+        {"id": 3, "type": "TOOL_OPEN", "result": {"url": "https://b.test"}},
+        {"id": 4, "type": "RESPONSE", "references": [{"id": 3, "type": "TOOL_OPEN"}]},
+    ]
+    messages = [
+        {"role": "USER", "fragments": [{"content": "q"}]},
+        {"role": "ASSISTANT", "fragments": fragments},
+    ]
+    chat = read_chat({"data": {"biz_data": {"messages": messages}}})
+    assert pages(chat.messages[0]) == [
+        ("https://a.test/", "opened", ["two"]),
+        ("https://b.test", "cited", ["one", "two"]),
+        ("https://c.test", "found", []),
+    ]

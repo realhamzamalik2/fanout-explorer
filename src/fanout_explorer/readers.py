@@ -11,7 +11,7 @@ from collections.abc import Callable, Iterator
 from typing import Any
 
 from .insight import explain
-from .model import Chat, Message, Source, SubQuery
+from .model import RANK, Chat, Message, Source, SubQuery
 
 
 class ReadError(ValueError):
@@ -38,12 +38,25 @@ def _add(message: Message, text: Any, step: int = 1, agent: str = "", where: str
         message.searches.append(SubQuery(text, step, agent, where))
 
 
-def _source(message: Message, url: Any, title: Any = "") -> None:
-    if not isinstance(url, str) or not url.startswith("http"):
+def _source(
+    message: Message, url: Any, title: Any = "", status: str = "found", queries: Any = ()
+) -> None:
+    """Add a page once. Later mentions can raise its status or name more sub-queries."""
+    if not isinstance(url, str) or not url.startswith(("http://", "https://")):
         return
-    url = re.sub(r"[?&]utm_source=chatgpt\.com$", "", url)
-    if all(item.url != url for item in message.sources):
-        message.sources.append(Source(url, title if isinstance(title, str) else ""))
+    url = re.sub(r"[?&]utm_source=(?:chatgpt|openai)(?:\.com)?(?=#|$)", "", url)
+    url = re.sub(r"#\d+$", "", url)  # DeepSeek numbers the parts of a page
+    page = next((item for item in message.sources if item.url == url), None)
+    if page is None:
+        page = Source(url)
+        message.sources.append(page)
+    page.title = page.title or (" ".join(title.split()) if isinstance(title, str) else "")
+    if RANK[status] > RANK[page.status]:
+        page.status = status
+    for query in queries:
+        query = re.sub(r"\s+", " ", query).strip() if isinstance(query, str) else ""
+        if query and query not in page.queries:
+            page.queries.append(query)
 
 
 # ChatGPT -------------------------------------------------------------------------------------
@@ -91,6 +104,10 @@ def read_chatgpt(data: dict) -> Chat:
         for group in meta.get("search_result_groups") or []:
             for entry in (group or {}).get("entries") or []:
                 _source(current, entry.get("url"), entry.get("title"))
+        for reference in meta.get("content_references") or []:
+            if re.match(r"grouped_webpages|webpage|url|sources_footnote", str(reference["type"])):
+                for node in _walk(reference):
+                    _source(current, node.get("url"), node.get("title"), "cited")
     if (data.get("page_info") or {}).get("has_previous_page"):
         chat.warnings.append(
             "This chat is long and ChatGPT sent only its latest part. Earlier messages are missing."
@@ -111,7 +128,13 @@ def read_perplexity(data: dict) -> Chat:
         chat.title = chat.title or (title if isinstance(title, str) else "")
         message = Message(len(chat.messages) + 1, entry.get("query_str") or "")
         step = 0
+        listed: list[Any] = []  # the numbered pages, so that [2] in the answer is the second
+        answer = ""
         for node in _walk(entry.get("blocks") or []):
+            if isinstance(node.get("web_result_block"), dict):
+                listed = node["web_result_block"].get("web_results") or listed
+            if str(node.get("intended_usage")).startswith("ask_text"):
+                answer += str((node.get("markdown_block") or {}).get("answer") or "")
             payload = node.get("queries_payload") or node.get("search_web_content")
             if isinstance(payload, dict) and payload.get("queries"):
                 step += 1
@@ -119,6 +142,10 @@ def read_perplexity(data: dict) -> Chat:
                     _add(message, query.get("query") if isinstance(query, dict) else query, step)
             if "url" in node and ("snippet" in node or "name" in node):
                 _source(message, node["url"], node.get("name"))
+        for number in sorted({int(found) for found in re.findall(r"\[(\d{1,3})\]", answer)}):
+            if 0 < number <= len(listed):
+                page = listed[number - 1]
+                _source(message, page.get("url"), page.get("name"), "cited")
         chat.messages.append(message)
     return chat
 
@@ -145,6 +172,7 @@ def read_grok(data: dict) -> Chat:
         if current is None:
             continue
         steps: dict[tuple, int] = {}
+        asked: dict[Any, str] = {}  # search number: its sub-query
         for node in _walk(response):
             card = node.get("toolUsageCard")
             if not isinstance(card, dict):
@@ -159,10 +187,20 @@ def read_grok(data: dict) -> Chat:
                         steps[key] = 1 + sum(1 for known in steps if known[0] == agent)
                     where = "X" if tool.lower().startswith("x") else "web"
                     _add(current, query, steps[key], agent, where)
+                    asked[card.get("toolUsageCardId")] = query
+                if tool == "browsePage" and isinstance(call, dict):
+                    _source(current, (call.get("args") or {}).get("url"), "", "opened")
         for node in _walk(response):
-            for result in node.get("results") or node.get("webSearchResults") or []:
-                if isinstance(result, dict):
-                    _source(current, result.get("url"), result.get("title"))
+            result = node.get("toolResult")
+            if isinstance(result, dict) and isinstance(result.get("webSearch"), dict):
+                query = asked.get(result.get("toolCallId"))
+                for page in result["webSearch"].get("webpages") or []:
+                    _source(current, page.get("url"), page.get("title"), "found", [query])
+            if isinstance(node.get("renderCitation"), dict):
+                _source(current, node["renderCitation"].get("url"), "", "cited")
+            for page in node.get("results") or node.get("webSearchResults") or []:
+                if isinstance(page, dict):
+                    _source(current, page.get("url"), page.get("title"))
     return chat
 
 
@@ -187,14 +225,28 @@ def read_deepseek(data: dict) -> Chat:
         if current is None:
             continue
         step = 0
+        opened: dict[Any, Any] = {}  # fragment number: the page it opened
         for fragment in fragments:
             queries = fragment.get("queries") or []
             if queries:
                 step += 1
             for query in queries:
                 _add(current, query.get("query") if isinstance(query, dict) else query, step)
+            texts = [query.get("query") if isinstance(query, dict) else query for query in queries]
             for result in fragment.get("results") or []:
-                _source(current, result.get("url"), result.get("title"))
+                places = result.get("query_indexes") or []
+                led = [texts[place] for place in places if 0 <= place < len(texts)]
+                _source(current, result.get("url"), result.get("title"), "found", led)
+            if fragment.get("type") == "TOOL_OPEN" and isinstance(fragment.get("result"), dict):
+                page = opened[fragment.get("id")] = fragment["result"]
+                _source(current, page.get("url"), page.get("title"), "opened")
+        for fragment in fragments:
+            if fragment.get("type") != "RESPONSE":
+                continue
+            for reference in fragment.get("references") or []:
+                page = opened.get(reference.get("id")) or {}
+                for url in reference.get("urls") or [page.get("url")]:
+                    _source(current, url, "", "cited")
     return chat
 
 
@@ -264,7 +316,7 @@ def read_chat(data: Any, platform: str = "", url: str = "") -> Chat:
         chat = READERS[platform](data)
     except ReadError:
         raise
-    except (AttributeError, TypeError, KeyError, ValueError, RecursionError) as error:
+    except (LookupError, AttributeError, TypeError, ValueError, RecursionError) as error:
         raise ReadError(f"The {platform} data has a layout I do not know yet.") from error
     chat.url = url
     if not any(message.text or message.searches for message in chat.messages):

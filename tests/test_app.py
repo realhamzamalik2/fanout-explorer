@@ -71,6 +71,18 @@ def test_export_escapes_html_and_formulas():
     assert "'=HYPERLINK" in client.post("/api/export/csv", json={"chat": result}).text
 
 
+def test_pages_found_are_saved():
+    result = chat()
+    page = result["messages"][0]["sources"][0]
+    assert page["status"] == "found" and page["site"] == "english.visitseoul.net"
+    table = client.post("/api/export/pages", json={"chat": result})
+    assert "pages-found.csv" in table.headers["content-disposition"]
+    assert table.text.count("\n") == 1 + sum(len(m["sources"]) for m in result["messages"])
+    assert "Pages found: 5" in client.post("/api/export/html", json={"chat": result}).text
+    page["url"] = "javascript:alert(1)"
+    assert client.post("/api/export/html", json={"chat": result}).status_code == 422
+
+
 def test_errors_are_readable():
     answer = client.post("/api/read", json={"platform": "grok", "data": {"x": 1}})
     assert answer.status_code == 422

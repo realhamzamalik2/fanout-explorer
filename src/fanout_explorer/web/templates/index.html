@@ -54,12 +54,20 @@
     <div id="warnings"></div>
     <div class="switch" role="tablist" aria-label="Views">
       <button role="tab" id="tab-queries" aria-controls="queries" aria-selected="true">Sub-queries</button>
+      <button role="tab" id="tab-found" aria-controls="found" aria-selected="false">Pages found</button>
       <button role="tab" id="tab-pages" aria-controls="pages" aria-selected="false">Page check</button>
     </div>
 
     <div id="queries" role="tabpanel" aria-labelledby="tab-queries">
       <p class="legend"><mark>Green words</mark> were added by the chatbot. You never typed them. A chatbot may also add details it remembers about you, so read this list before you share it. <button class="tip" type="button" aria-label="Help: sub-queries" data-tip="A sub-query is a search the chatbot wrote and ran for your message. Small grey labels show what changed: a year, another language, or a new angle such as price or reviews. A round is one step of searching.">?</button></p>
       <div id="messages"></div>
+    </div>
+
+    <div id="found" role="tabpanel" aria-labelledby="tab-found" hidden>
+      <div class="legend split-line"><span>The pages the chatbot found while it answered each message. <button class="tip" type="button" aria-label="Help: pages found" data-tip="Cited: the answer links to this page. Opened: the chatbot loaded the page to read it. Found: it was in the search results. Not every chatbot shares all three, so a page marked Found may still have been read.">?</button></span>
+        <button class="plain" type="button" data-save="pages" id="save-pages">Save pages as CSV</button></div>
+      <p class="sites" id="sites"></p>
+      <div id="found-list"></div>
     </div>
 
     <div id="pages" role="tabpanel" aria-labelledby="tab-pages" hidden>
@@ -89,7 +97,8 @@
   <ol>
     <li>Paste the link of a chat. The add-on opens it in your own browser, copies the searches and closes the tab.</li>
     <li>Read the sub-queries message by message, with the words the chatbot added.</li>
-    <li>Check your pages: which sub-queries they answer, and which they miss.</li>
+    <li>See the pages it found, and which ones it opened or cited.</li>
+    <li>Check your own page: which sub-queries it answers, and which it misses.</li>
   </ol>
   <p>If a message shows no search, the chatbot probably answered from memory. Point at any <b>?</b> in the app for help on that part.</p>
   <table>

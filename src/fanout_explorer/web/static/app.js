@@ -146,6 +146,7 @@ function open(index) {
   }
   $("messages").replaceChildren(...chat.messages.map(drawMessage));
   $("result").hidden = false;
+  drawFound(chat);
   drawPages();
 }
 
@@ -191,9 +192,68 @@ function drawMessage(message) {
   return make("article", { className: "message fans" }, asked, make("ol", { className: "fan" }, ...items));
 }
 
-for (const name of ["queries", "pages"]) {
+/* Pages the chatbot found */
+const RANK = { cited: 2, opened: 1, found: 0 };
+const LABEL = { cited: "Cited", opened: "Opened", found: "Found" };
+const FIRST = 10;
+
+function drawFound(chat) {
+  const all = chat.messages.flatMap((message) => message.sources);
+  const sites = new Map();
+  // Count a page once, even when several messages found it.
+  for (const page of new Map(all.map((item) => [item.url, item])).values()) {
+    sites.set(page.site, (sites.get(page.site) || 0) + 1);
+  }
+  const top = [...sites].sort((a, b) => b[1] - a[1]).filter((entry) => entry[1] > 1).slice(0, 5);
+  $("sites").textContent = top.length ? `Sites with the most pages: ${top.map(([site, count]) => `${site} (${count})`).join(", ")}` : "";
+  $("save-pages").hidden = !all.length;
+  $("found-list").replaceChildren(...chat.messages.map(drawFoundMessage));
+}
+
+function drawFoundMessage(message) {
+  const pages = [...message.sources].sort((a, b) => RANK[b.status] - RANK[a.status]);
+  const count = (status) => pages.filter((page) => page.status === status).length;
+  const asked = make("div", { className: "asked" },
+    make("small", { textContent: `Message ${message.number}` }),
+    make("span", { textContent: message.text || "(no text)" }));
+  if (!pages.length) {
+    const why = message.searches.length ? "The chat does not list the pages for this message." : "No pages. The chatbot did not search here.";
+    return make("article", { className: "message" }, asked, make("p", { className: "none", textContent: why }));
+  }
+  const facts = [plural(pages.length, "page"), count("cited") ? `${count("cited")} cited` : "", count("opened") ? `${count("opened")} opened but not cited` : ""];
+  const list = make("ul", { className: "found" }, ...pages.slice(0, FIRST).map(drawFoundPage));
+  const box = make("div", {}, make("p", { className: "round", textContent: facts.filter(Boolean).join(", ") }), list);
+  if (pages.length > FIRST) {
+    const more = make("button", { type: "button", className: "plain", textContent: `Show all ${pages.length} pages` });
+    more.addEventListener("click", () => {
+      list.append(...pages.slice(FIRST).map(drawFoundPage));
+      more.remove();
+    });
+    box.append(more);
+  }
+  return make("article", { className: "message" }, asked, box);
+}
+
+function drawFoundPage(page) {
+  const link = make("a", { textContent: page.title || page.url, title: page.url, target: "_blank", rel: "noopener noreferrer" });
+  if (/^https?:\/\//i.test(page.url)) link.href = page.url;
+  const check = make("button", { type: "button", className: "plain", textContent: "Check", title: "Check this page against the sub-queries" });
+  check.addEventListener("click", () => {
+    $("urls").value = page.url;
+    $("tab-pages").click();
+    $("check").requestSubmit();
+  });
+  const about = page.queries.length ? `Search: ${page.queries.join(" / ")}` : "";
+  return make("li", {},
+    make("span", { className: `badge ${page.status}`, textContent: LABEL[page.status] }),
+    make("div", {}, link, make("small", { textContent: page.site }), about ? make("small", { className: "led", textContent: about }) : null),
+    check);
+}
+
+const TABS = ["queries", "found", "pages"];
+for (const name of TABS) {
   $("tab-" + name).addEventListener("click", () => {
-    for (const other of ["queries", "pages"]) {
+    for (const other of TABS) {
       $("tab-" + other).setAttribute("aria-selected", String(other === name));
       $(other).hidden = other !== name;
     }
@@ -314,7 +374,7 @@ document.querySelectorAll("[data-save]").forEach((button) => {
     const item = state.chats[state.current];
     try {
       const file = await (await post(`/api/export/${button.dataset.save}`, { chat: item.chat, pages: item.pages })).blob();
-      const link = make("a", { href: URL.createObjectURL(file), download: `sub-queries.${button.dataset.save}` });
+      const link = make("a", { href: URL.createObjectURL(file), download: button.dataset.save === "pages" ? "pages-found.csv" : `sub-queries.${button.dataset.save}` });
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     } catch (error) {

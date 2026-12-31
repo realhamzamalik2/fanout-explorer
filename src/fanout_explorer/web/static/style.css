@@ -93,6 +93,19 @@ h1 { margin: 0; font: 700 32px/1.15 Bricolage, "Malgun Gothic", sans-serif; lett
 .round { color: var(--quiet); font-size: 14px; }
 .none { color: var(--quiet); margin: 13px 0 0; }
 
+/* Pages the chatbot found */
+.split-line { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+.sites { margin: 4px 0 6px; } .sites:empty { display: none; }
+.plain { border: 1px solid var(--edge); background: none; border-radius: 6px; padding: 5px 11px; font-size: 15px; white-space: nowrap; }
+.plain:hover { background: var(--raised); }
+.found { list-style: none; margin: 4px 0 12px; padding: 0; }
+.found li { display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 10px 0; }
+.found a { color: var(--text); font-weight: 600; text-decoration-color: var(--edge); text-underline-offset: 3px; overflow-wrap: anywhere; }
+.found a:hover { text-decoration-color: currentColor; }
+.found small { display: block; color: var(--quiet); font-size: 14px; overflow-wrap: anywhere; }
+.badge { font-size: 14px; font-weight: 600; color: var(--quiet); padding-top: 1px; }
+.badge.cited { color: var(--lime); } .badge.opened { color: var(--blue); }
+
 #check label { color: var(--quiet); }
 .split { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr); gap: 32px; align-items: start; margin-top: 8px; }
 .heat { overflow-x: auto; }

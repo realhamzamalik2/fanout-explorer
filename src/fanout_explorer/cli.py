@@ -28,6 +28,8 @@ def show(chat: Chat) -> None:
         for query in message.searches:
             tags = f"   [{', '.join(query.tags)}]" if query.tags else ""
             print(f"   - {query.text}{tags}")
+        if message.sources:
+            print(f"   Pages found: {len(message.sources)}")
     for warning in chat.warnings:
         print(f"\nNote: {warning}")
 

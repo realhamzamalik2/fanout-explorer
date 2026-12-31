@@ -17,6 +17,7 @@ Many tools **guess** the sub-queries with an LLM. This one **reads** them from t
 | What did the chatbot search for? | Every sub-query, under the message that caused it |
 | What did it add on its own? | Words you never typed are green: a year, a brand, another language |
 | Did it search at all? | Messages without a search are marked |
+| Which pages did it find? | Every page under its message, marked Cited, Opened or Found, with the sub-query that led to it when the chat says so |
 | Does my page answer it? | Answered, Weak, Missing or Other language, with the words that are absent |
 | Did the chatbot already see my site? | Shown when your page or site is among the sources it received |
 
@@ -44,6 +45,8 @@ I asked ChatGPT four things about hiking near Seoul ([data](examples/chatgpt-seo
 - An official guide to Seoul's best hiking trails scored Weak. It never mentions winter or safety.
 
 ![Page check: three public pages against five sub-queries](docs/page-check.png)
+
+![Pages found: every page the chatbot found, under its message](docs/pages-found.png)
 
 The pages are neutral public examples. I have no relationship with them.
 
@@ -88,8 +91,9 @@ flowchart LR
   B --> C[Reader for that chatbot]
   C --> D[Sub-queries per message]
   D --> E[What the chatbot added]
+  D --> G[Pages found, opened, cited]
   D --> F[Page check]
-  G[Your page] --> F
+  H[Your page] --> F
 ```
 
 - **The add-on** works only when you press the button. It opens that one link, copies the chat data the site itself loads, and closes the tab. It does not read passwords, cookies or other chats. The code is about 400 lines in [`addon/`](src/fanout_explorer/addon).
@@ -114,6 +118,7 @@ It is an estimate, so I measured it on 2,803 checks from [SQuAD](https://github.
 - One chat is one sample. The same question can lead to other searches tomorrow, or for another person.
 - **It runs on your computer only.** The app refuses requests from other websites, the page check refuses private network addresses, and there is no database or account.
 - **A sub-query can reveal personal details.** Chatbots may add what they remember about you, such as your neighbourhood. Read the list before you share it.
+- Not every chatbot says which pages it opened or cited. Grok and DeepSeek share the most, including the sub-query behind each page. Claude pages are all marked Found.
 - Claude must be set to English, because its searches are read from the page. If none are found, the app says so and shows what the add-on saw.
 - Chinese and Japanese sub-queries are read, but word matching is basic there.
 - Covering a sub-query does not guarantee a citation.
